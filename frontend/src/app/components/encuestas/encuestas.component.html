@@ -1,4 +1,4 @@
-<div class="encuestas-container">
+﻿<div class="encuestas-container">
   
   <!-- Mensaje de estado -->
   <div *ngIf="mensaje" class="mensaje" [class]="'mensaje-' + tipoMensaje">
@@ -11,7 +11,7 @@
     <p>Procesando...</p>
   </div>
 
-  <!-- Información de sesion -->
+  <!-- Informacion de sesion -->
   <div *ngIf="sessionId" class="session-info">
     <small>Sesión activa | Tiempo: {{ getTiempoTranscurrido() }}</small>
   </div>
@@ -91,7 +91,7 @@
           </div>
         </div>
         
-        <!-- Pregunta de opción multiple -->
+        <!-- Pregunta de opcion multiple -->
         <div *ngIf="pregunta.tipo === 'multiple'" class="multiple-group">
           <label *ngFor="let opcion of pregunta.opciones" class="opcion-label">
             <input 

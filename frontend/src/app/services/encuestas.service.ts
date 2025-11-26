@@ -1,4 +1,4 @@
-// Herramientas para manejar las encuestas y respuestas
+﻿// Herramientas para manejar las encuestas y respuestas
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { delay, map, switchMap } from 'rxjs/operators';
@@ -107,13 +107,14 @@ export class EncuestasService {
     ];
 
     // Datos iniciales de encuestas
+    const fechaComun = new Date('2025-12-31');
     const encuestasIniciales: Encuesta[] = [
       {
         id: 1,
         titulo: 'Satisfacción del Servicio',
         descripcion: 'Encuesta para evaluar la calidad del servicio prestado',
         fechaCreacion: new Date('2025-10-01'),
-        fechaLimite: new Date('2025-12-31'),
+        fechaLimite: fechaComun,
         estado: 'activa',
         creadorId: 4,
         preguntas: [
@@ -143,7 +144,7 @@ export class EncuestasService {
         titulo: 'Evaluación de Capacitación',
         descripcion: 'Encuesta post-capacitación para evaluar efectividad',
         fechaCreacion: new Date('2025-09-15'),
-        fechaLimite: new Date('2025-11-15'),
+        fechaLimite: fechaComun,
         estado: 'activa',
         creadorId: 2,
         preguntas: [
@@ -160,6 +161,57 @@ export class EncuestasService {
             tipo: 'escala',
             requerida: true
           }
+        ]
+      },
+      {
+        id: 3,
+        titulo: 'Encuesta de Clima Laboral',
+        descripcion: 'Medir la percepción del ambiente de trabajo',
+        fechaCreacion: new Date('2025-10-10'),
+        fechaLimite: fechaComun,
+        estado: 'activa',
+        creadorId: 4,
+        preguntas: [
+          { id: 6, texto: '¿Se siente valorado en su trabajo?', tipo: 'multiple', opciones: ['Sí', 'A veces', 'No'], requerida: true },
+          { id: 7, texto: '¿Qué mejorarías del ambiente laboral?', tipo: 'abierta', requerida: false }
+        ]
+      },
+      {
+        id: 4,
+        titulo: 'Uso de Herramientas Digitales',
+        descripcion: 'Analizar la adopción de herramientas tecnológicas',
+        fechaCreacion: new Date('2025-10-12'),
+        fechaLimite: fechaComun,
+        estado: 'activa',
+        creadorId: 3,
+        preguntas: [
+          { id: 8, texto: '¿Usa las herramientas proporcionadas regularmente?', tipo: 'multiple', opciones: ['Sí', 'No'], requerida: true },
+          { id: 9, texto: '¿Qué herramienta considera más útil?', tipo: 'abierta', requerida: false }
+        ]
+      },
+      {
+        id: 5,
+        titulo: 'Satisfacción con Atención al Cliente',
+        descripcion: 'Opiniones sobre el soporte y atención al cliente',
+        fechaCreacion: new Date('2025-10-20'),
+        fechaLimite: fechaComun,
+        estado: 'activa',
+        creadorId: 4,
+        preguntas: [
+          { id: 10, texto: '¿La atención fue oportuna?', tipo: 'multiple', opciones: ['Sí', 'No'], requerida: true },
+          { id: 11, texto: 'Comentarios adicionales', tipo: 'abierta', requerida: false }
+        ]
+      },
+      {
+        id: 6,
+        titulo: 'Preferencias de Comunicación',
+        descripcion: 'Conocer canales preferidos para comunicaciones internas',
+        fechaCreacion: new Date('2025-10-25'),
+        fechaLimite: fechaComun,
+        estado: 'activa',
+        creadorId: 2,
+        preguntas: [
+          { id: 12, texto: '¿Qué canal prefiere para noticias internas?', tipo: 'multiple', opciones: ['Email', 'Intranet', 'WhatsApp', 'Otro'], requerida: true }
         ]
       }
     ];
@@ -225,31 +277,31 @@ export class EncuestasService {
       ...encuesta,
       id: Math.max(...this.encuestasSubject.value.map(e => e.id)) + 1
     };
-    
+
     const encuestasActuales = this.encuestasSubject.value;
     this.encuestasSubject.next([...encuestasActuales, nuevaEncuesta]);
-    
+
     return of(nuevaEncuesta);
   }
 
   actualizarEncuesta(id: number, encuesta: Partial<Encuesta>): Observable<Encuesta | null> {
     const encuestasActuales = this.encuestasSubject.value;
     const index = encuestasActuales.findIndex(e => e.id === id);
-    
+
     if (index === -1) {
       return of(null);
     }
 
     encuestasActuales[index] = { ...encuestasActuales[index], ...encuesta };
     this.encuestasSubject.next([...encuestasActuales]);
-    
+
     return of(encuestasActuales[index]);
   }
 
   eliminarEncuesta(id: number): Observable<boolean> {
     const encuestasActuales = this.encuestasSubject.value;
     const nuevasEncuestas = encuestasActuales.filter(e => e.id !== id);
-    
+
     if (nuevasEncuestas.length === encuestasActuales.length) {
       return of(false);
     }
@@ -258,7 +310,7 @@ export class EncuestasService {
     return of(true);
   }
 
-  // Validación de respuesta única por usuario
+  // Validacion de respuesta unica por usuario
   usuarioYaRespondio(encuestaId: number, usuarioId: number): Observable<boolean> {
     const respuestas = this.respuestasSubject.value;
     const yaRespondio = respuestas.some(r => r.encuestaId === encuestaId && r.usuarioId === usuarioId);
@@ -267,7 +319,7 @@ export class EncuestasService {
 
   // Enviar respuesta con validaciones
   enviarRespuesta(respuestaCompleta: Omit<RespuestaCompleta, 'id'>): Observable<{ success: boolean; message: string }> {
-    // Validar respuesta única
+    // Validar respuesta unica
     const yaRespondio = this.respuestasSubject.value.some(
       r => r.encuestaId === respuestaCompleta.encuestaId && r.usuarioId === respuestaCompleta.usuarioId
     );
@@ -276,7 +328,7 @@ export class EncuestasService {
       return of({ success: false, message: 'Ya has respondido esta encuesta' });
     }
 
-    // Validar límites de tiempo (anti-spam básico)
+    // Validar limites de tiempo (anti-spam basico)
     if (respuestaCompleta.tiempoRespuesta && respuestaCompleta.tiempoRespuesta < 30) {
       return of({ success: false, message: 'Respuesta enviada muy rápido. Por favor, tómate tiempo para leer las preguntas.' });
     }
@@ -292,7 +344,7 @@ export class EncuestasService {
     return of({ success: true, message: 'Respuesta enviada exitosamente' });
   }
 
-  // Obtener estadísticas por encuesta
+  // Obtener estadisticas por encuesta
   obtenerEstadisticasEncuesta(encuestaId: number): Observable<any> {
     const respuestas = this.respuestasSubject.value.filter(r => r.encuestaId === encuestaId);
     const encuesta = this.encuestasSubject.value.find(e => e.id === encuestaId);
@@ -310,7 +362,7 @@ export class EncuestasService {
       estado: encuesta.estado,
       preguntasAnalisis: encuesta.preguntas.map(pregunta => {
         const respuestasPregunta = respuestas.map(r => r.respuestas[pregunta.id]).filter(Boolean);
-        
+
         let analisis: any = {
           preguntaId: pregunta.id,
           texto: pregunta.texto,
@@ -330,8 +382,8 @@ export class EncuestasService {
 
         return analisis;
       }),
-      tiempoPromedioRespuesta: respuestas.length > 0 
-        ? respuestas.reduce((suma, r) => suma + (r.tiempoRespuesta || 0), 0) / respuestas.length 
+      tiempoPromedioRespuesta: respuestas.length > 0
+        ? respuestas.reduce((suma, r) => suma + (r.tiempoRespuesta || 0), 0) / respuestas.length
         : 0
     };
 
@@ -373,31 +425,31 @@ export class EncuestasService {
       ...usuario,
       id: Math.max(...this.usuariosSubject.value.map(u => u.id)) + 1
     };
-    
+
     const usuariosActuales = this.usuariosSubject.value;
     this.usuariosSubject.next([...usuariosActuales, nuevoUsuario]);
-    
+
     return of(nuevoUsuario);
   }
 
   actualizarUsuario(id: number, usuario: Partial<Usuario>): Observable<Usuario | null> {
     const usuariosActuales = this.usuariosSubject.value;
     const index = usuariosActuales.findIndex(u => u.id === id);
-    
+
     if (index === -1) {
       return of(null);
     }
 
     usuariosActuales[index] = { ...usuariosActuales[index], ...usuario };
     this.usuariosSubject.next([...usuariosActuales]);
-    
+
     return of(usuariosActuales[index]);
   }
 
   eliminarUsuario(id: number): Observable<boolean> {
     const usuariosActuales = this.usuariosSubject.value;
     const nuevosUsuarios = usuariosActuales.filter(u => u.id !== id);
-    
+
     if (nuevosUsuarios.length === usuariosActuales.length) {
       return of(false);
     }
@@ -406,9 +458,9 @@ export class EncuestasService {
     return of(true);
   }
 
-  // Métodos de seguridad
+  // Metodos de seguridad
 
-  // Inicializar sesión segura para usuario
+  // Inicializar sesion segura para usuario
   inicializarSesionSegura(userId: number, ipAddress: string, userAgent: string): Observable<string> {
     const sessionId = this.securityService.inicializarSesion(userId, ipAddress, userAgent);
     this.sesionesUsuario.set(userId, sessionId);
@@ -418,7 +470,7 @@ export class EncuestasService {
   // Validar acceso a encuesta con verificaciones de seguridad
   validarAccesoEncuestaSegura(userId: number, encuestaId: number): Observable<SecurityCheck> {
     const sessionId = this.sesionesUsuario.get(userId);
-    
+
     if (!sessionId) {
       return throwError(() => new Error('Sesión no iniciada'));
     }
@@ -428,13 +480,13 @@ export class EncuestasService {
 
   // Responder encuesta con validaciones de seguridad
   responderEncuestaSegura(
-    userId: number, 
-    encuestaId: number, 
-    respuestaData: any, 
+    userId: number,
+    encuestaId: number,
+    respuestaData: any,
     tiempoInicio: Date
   ): Observable<RespuestaCompleta> {
     const sessionId = this.sesionesUsuario.get(userId);
-    
+
     if (!sessionId) {
       return throwError(() => new Error('Sesión no válida'));
     }
@@ -448,7 +500,7 @@ export class EncuestasService {
             return throwError(() => new Error(validacion.message));
           }
 
-          // Si la validación es exitosa, proceder con el guardado normal
+          // Si la validacion es exitosa, proceder con el guardado normal
           const respuestaCompleta: Omit<RespuestaCompleta, 'id'> = {
             encuestaId,
             usuarioId: userId,
@@ -456,7 +508,7 @@ export class EncuestasService {
             fechaCompletado: new Date(),
             tiempoRespuesta
           };
-          
+
           return this.enviarRespuesta(respuestaCompleta).pipe(
             map(result => {
               if (!result.success) {
@@ -471,7 +523,7 @@ export class EncuestasService {
       );
   }
 
-  // Obtener estadísticas de seguridad (solo para administradores)
+  // Obtener estadisticas de seguridad (solo para administradores)
   obtenerEstadisticasSeguridad(): Observable<any> {
     return this.securityService.obtenerEstadisticasSeguridad();
   }
@@ -486,7 +538,7 @@ export class EncuestasService {
     return of(this.securityService.obtenerIPsBloqueadas());
   }
 
-  // Cerrar sesión de usuario
+  // Cerrar sesion de usuario
   cerrarSesion(userId: number): void {
     this.sesionesUsuario.delete(userId);
   }

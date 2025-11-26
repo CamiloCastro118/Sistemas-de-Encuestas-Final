@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';  // Herramientas para crear paginas
+﻿import { Component, OnInit } from '@angular/core';  // Herramientas para crear paginas
 import { CommonModule } from '@angular/common';  // Funciones basicas que se usan siempre
 import { Router, NavigationEnd } from '@angular/router';  // Para cambiar de pagina y saber cuando cambia
 import { filter } from 'rxjs/operators';  // Para filtrar eventos
@@ -24,34 +24,35 @@ export class NavbarComponent implements OnInit {
   // Variables que controlan como se ve el menu
   isMenuOpen = false;        // Si el menu esta abierto en celular
   currentRoute = '';         // En que pagina estamos ahora
-  
+
   // Informacion del usuario que esta usando el sistema
   currentUser: any = null;
+  avatarValid = true;
 
   // Lista de todas las opciones del menu
   menuItems: MenuItem[] = [
     {
       label: 'Inicio',
       route: '/home',
-      icon: '🏠',
+      icon: '',
       roles: ['encuestado', 'directivo', 'administrador']  // Todos pueden ver inicio
     },
     {
       label: 'Encuestas',
       route: '/encuestas',
-      icon: '📋',
+      icon: '',
       roles: ['encuestado', 'directivo', 'administrador']  // Todos pueden ver encuestas
     },
     {
       label: 'Panel Directivo',
       route: '/directivo',
-      icon: '📊',
+      icon: '',
       roles: ['directivo', 'administrador']  // Solo directivos y administradores
     },
     {
       label: 'Administración',
       route: '/administrador',
-      icon: '⚙️',
+      icon: '',
       roles: ['administrador']  // Solo administradores
     }
   ];
@@ -60,15 +61,15 @@ export class NavbarComponent implements OnInit {
   constructor(
     private router: Router,                    // Router para saber en que pagina estamos
     private securityService: SecurityService  // Servicio de seguridad
-  ) {}
+  ) { }
 
   ngOnInit(): void {
-    // Restaurar sesión y obtener información del usuario actual
+    // Restaurar sesion y obtener informacion del usuario actual
     this.securityService.restoreSession();
     this.updateUserInfo();
-    
+
     // Cuando se carga el componente, hacer estas cosas:
-    
+
     // Estar pendiente de cuando el usuario cambia de pagina
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
@@ -81,35 +82,59 @@ export class NavbarComponent implements OnInit {
     this.currentRoute = this.router.url;
   }
 
-  // Actualizar información del usuario
+  // Actualizar informacion del usuario
   private updateUserInfo(): void {
     if (this.securityService.isAuthenticated()) {
       this.currentUser = this.securityService.getCurrentUser();
       if (!this.currentUser) {
-        // Si no hay info completa, crear objeto básico
+        // Si no hay info completa, crear objeto basico
         this.currentUser = {
           id: Date.now(),
           usuario: localStorage.getItem('userName') || 'Usuario',
+          nombre: localStorage.getItem('userName') || 'Usuario',
           role: this.securityService.getUserRole(),
-          avatar: 'https://via.placeholder.com/40x40/007bff/white?text=' + 
-                  (localStorage.getItem('userName')?.charAt(0).toUpperCase() || 'U')
+          avatar: 'https://via.placeholder.com/40x40/007bff/white?text=' +
+            (localStorage.getItem('userName')?.charAt(0).toUpperCase() || 'U')
         };
-      } else if (!this.currentUser.avatar) {
-        // Agregar avatar si no existe
-        this.currentUser.avatar = 'https://via.placeholder.com/40x40/007bff/white?text=' + 
-                                  (this.currentUser.usuario?.charAt(0).toUpperCase() || 'U');
+      } else {
+        // Si existe el usuario pero falta avatar, creamos un placeholder
+        if (!this.currentUser.avatar) {
+          // Asegurar que existan las propiedades `usuario` y `nombre`
+          if (!this.currentUser.usuario && this.currentUser.nombre) {
+            this.currentUser.usuario = this.currentUser.nombre;
+          }
+          if (!this.currentUser.nombre && this.currentUser.usuario) {
+            this.currentUser.nombre = this.currentUser.usuario;
+          }
+
+          this.currentUser.avatar = 'https://via.placeholder.com/40x40/007bff/white?text=' +
+            ((this.currentUser.nombre || this.currentUser.usuario)?.charAt(0).toUpperCase() || 'U');
+        }
       }
+
+      // Determinar si el avatar es válido
+      this.avatarValid = this.isAvatarValid(this.currentUser?.avatar);
     } else {
       this.currentUser = null;
+      this.avatarValid = false;
     }
+  }
+
+  // Validar URL de avatar (filtrar 'undefined', 'null' y cadenas vacías)
+  private isAvatarValid(url?: string): boolean {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (trimmed === '') return false;
+    if (/undefined|null/i.test(trimmed)) return false;
+    return true;
   }
 
   get visibleMenuItems(): MenuItem[] {
     if (!this.currentUser) return [];
-    
+
     const userRole = this.securityService.getUserRole();
     return this.menuItems.filter(item => {
-      // Mapear roles del sistema a roles del menú
+      // Mapear roles del sistema a roles del menu
       if (userRole === 'admin' || userRole === 'administrador') {
         return item.roles.includes('administrador');
       } else if (userRole === 'directivo') {
@@ -134,12 +159,12 @@ export class NavbarComponent implements OnInit {
   }
 
   isActiveRoute(route: string): boolean {
-    return this.currentRoute === route || 
-           (route !== '/home' && this.currentRoute.startsWith(route));
+    return this.currentRoute === route ||
+      (route !== '/home' && this.currentRoute.startsWith(route));
   }
 
   logout(): void {
-    // Usar SecurityService para cerrar sesión
+    // Usar SecurityService para cerrar sesion
     console.log('Cerrando sesión...');
     this.securityService.logout();
     this.currentUser = null;
@@ -150,7 +175,7 @@ export class NavbarComponent implements OnInit {
     const role = this.securityService.getUserRole();
     const roleNames: { [key: string]: string } = {
       'user': 'Usuario',
-      'directivo': 'Directivo', 
+      'directivo': 'Directivo',
       'admin': 'Administrador',
       'administrador': 'Administrador'
     };
@@ -158,21 +183,26 @@ export class NavbarComponent implements OnInit {
   }
 
   getRoleIcon(): string {
-    const role = this.securityService.getUserRole();
-    const roleIcons: { [key: string]: string } = {
-      'user': '👤',
-      'directivo': '👔',
-      'admin': '👨‍💻',
-      'administrador': '👨‍💻'
-    };
-    return roleIcons[role] || '👤';
+    // No mostrar icono de rol — devolver cadena vacía para mantener compatibilidad
+    return '';
   }
 
   getUserName(): string {
-    return this.currentUser?.usuario || 'Usuario';
+    // Preferir la propiedad `nombre`, si no existe caer a `usuario`.
+    return this.currentUser?.nombre || this.currentUser?.usuario || 'Usuario';
   }
 
-  // Verificar si el usuario está autenticado
+  // Inicial del nombre de usuario para usar en placeholders
+  getUserInitial(): string {
+    const name = this.getUserName();
+    return (name && name.length > 0) ? name.charAt(0).toUpperCase() : 'U';
+  }
+
+  onAvatarError(): void {
+    this.avatarValid = false;
+  }
+
+  // Verificar si el usuario esta autenticado
   isAuthenticated(): boolean {
     return this.securityService.isAuthenticated();
   }
